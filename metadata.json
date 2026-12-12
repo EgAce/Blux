@@ -1,0 +1,6 @@
+{
+  "name": "BluxMC",
+  "description": "BluxMC is an India-based Minecraft Java Edition Lifesteal SMP server community portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
