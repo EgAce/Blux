@@ -1,19 +1,12 @@
-interface VercelApiRequest {
-  method?: string;
-  headers: Record<string, string | string[] | undefined>;
-  body?: unknown;
-}
-
-interface VercelApiResponse {
-  status: (code: number) => VercelApiResponse;
-  setHeader: (name: string, value: string) => void;
-  json: (data: unknown) => void;
-}
-
 const MAX_BODY_BYTES = 8192;
 const IGN_REGEX = /^[a-zA-Z0-9_]{3,16}$/;
 const MOBILE_REGEX = /^[6-9]\d{9}$/;
 const ORDER_ID_REGEX = /^BLUX-[A-Z0-9]{4,12}$/i;
+const textEncoder = new TextEncoder();
+
+function getUtf8ByteLength(text: string): number {
+  return textEncoder.encode(text).length;
+}
 
 function sanitizeLine(value: unknown, maxLen: number): string {
   if (typeof value !== "string") return "";
@@ -47,13 +40,13 @@ function isValidDiscordWebhook(url: string): boolean {
   }
 }
 
-export default async function handler(req: VercelApiRequest, res: VercelApiResponse) {
-  if (req.method !== "POST") {
+export default async function handler(req: any, res: any) {
+  if (req?.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ ok: false, error: "Method not allowed." });
   }
 
-  const contentLengthHeader = req.headers["content-length"];
+  const contentLengthHeader = req?.headers?.["content-length"];
   const rawLength = Array.isArray(contentLengthHeader)
     ? Number(contentLengthHeader[0])
     : Number(contentLengthHeader);
@@ -61,13 +54,13 @@ export default async function handler(req: VercelApiRequest, res: VercelApiRespo
     return res.status(413).json({ ok: false, error: "Request payload too large." });
   }
 
-  let parsedBody: unknown = req.body;
-  if (typeof req.body === "string") {
-    if (Buffer.byteLength(req.body, "utf8") > MAX_BODY_BYTES) {
+  let parsedBody: unknown = req?.body;
+  if (typeof parsedBody === "string") {
+    if (getUtf8ByteLength(parsedBody) > MAX_BODY_BYTES) {
       return res.status(413).json({ ok: false, error: "Request payload too large." });
     }
     try {
-      parsedBody = JSON.parse(req.body);
+      parsedBody = JSON.parse(parsedBody);
     } catch {
       return res.status(400).json({ ok: false, error: "Invalid JSON payload." });
     }
@@ -78,7 +71,7 @@ export default async function handler(req: VercelApiRequest, res: VercelApiRespo
   }
 
   try {
-    const serializedBytes = Buffer.byteLength(JSON.stringify(parsedBody), "utf8");
+    const serializedBytes = getUtf8ByteLength(JSON.stringify(parsedBody));
     if (serializedBytes > MAX_BODY_BYTES) {
       return res.status(413).json({ ok: false, error: "Request payload too large." });
     }
